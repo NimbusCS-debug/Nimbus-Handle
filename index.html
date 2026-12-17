@@ -123,10 +123,15 @@
         /* ---------- preferences ---------- */
         .pref-wrap { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
         #pref-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px 12px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s ease; }
+        #games-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px 12px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s ease; }
         #pref-toggle:hover, #pref-toggle.open { border-color: var(--accent); }
+        #games-toggle:hover, #games-toggle.open { border-color: var(--accent); }
         #pref-toggle svg { transition: transform .15s ease; }
+        #games-toggle svg { transition: transform .15s ease; }
         #pref-toggle.open svg { transform: rotate(180deg); }
+        #games-toggle.open svg { transform: rotate(180deg); }
         #pref-list { display: none; flex-direction: column; gap: 2px; margin-top: 10px; }
+        #games-list { display: none; flex-direction: column; gap: 2px; margin-top: 10px; }
         .pref-row { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 13px; border-radius: 6px; cursor: pointer; user-select: none; }
         .pref-row:hover { background: var(--panel-2); }
         .pref-row input { position: absolute; opacity: 0; pointer-events: none; }
@@ -201,6 +206,7 @@
             .main-content { margin-left: 52px; padding-left: 12px; padding-right: 12px; }
             .letter-section { padding: 14px; }
         }
+            body.pref-hide-ruffle .is-ruffle { display: none !important; }
     </style>
 </head>
 <body>
@@ -221,6 +227,7 @@
     <div id="settings-panel">
         <div class="sp-head"><span>Settings</span><button id="settings-close" type="button" title="Close">&#10005;</button></div>
         <input type="text" id="set-search" placeholder="Search settings..." autocomplete="off">
+        <div class="sp-row"><span class="sp-label">Preset themes</span><span class="sp-right" id="presets"></span></div>
         <div class="sp-row">
             <span class="sp-label">Theme color</span>
             <span class="sp-right">
@@ -236,6 +243,7 @@
             <label class="sp-slider">Brightness <input type="range" id="theme-bright" min="35" max="100" value="95"></label>
             <div class="sp-reset"><button class="btn" id="theme-reset" type="button">Reset to default</button></div>
         </div>
+            <div class="sp-row"><span class="sp-label">Accent color</span><span class="sp-right"><input type="color" id="accent-pick" value="#6d6af2"></span></div>
         <div class="pref-wrap">
             <button id="pref-toggle" type="button">Preferences <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div id="pref-list">
@@ -247,13 +255,17 @@
                 <label class="pref-row"><input type="checkbox" data-pref="hideChat"><span class="cb"></span><span>Hide chatroom</span></label>
                 <label class="pref-row"><input type="checkbox" data-pref="compact"><span class="cb"></span><span>Compact mode</span></label>
                 <label class="pref-row"><input type="checkbox" data-pref="reduce"><span class="cb"></span><span>Reduced motion (no animations)</span></label>
+                <div class="sp-row"><span class="sp-label">Games sort</span><span class="sp-right"><select id="sort-sel"><option value="az">A to Z</option><option value="za">Z to A</option></select></span></div>
+            </div>
+        </div>
+        <div class="pref-wrap">
+            <button id="games-toggle" class="sp-toggle" type="button">Games <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div id="games-list">
+                <label class="pref-row"><input type="checkbox" data-pref="hideRuffle"><span class="cb"></span><span>Hide Ruffle games (Ruffle may not work on lower end devices)</span></label>
             </div>
         </div>
         <div class="sp-more">
-            <div class="sp-row"><span class="sp-label">Preset themes</span><span class="sp-right" id="presets"></span></div>
-            <div class="sp-row"><span class="sp-label">Accent color</span><span class="sp-right"><input type="color" id="accent-pick" value="#6d6af2"></span></div>
             <label class="sp-slider">Font size <input type="range" id="font-size" min="80" max="130" step="5" value="100"></label>
-            <div class="sp-row"><span class="sp-label">Games sort</span><span class="sp-right"><select id="sort-sel"><option value="az">A to Z</option><option value="za">Z to A</option></select></span></div>
             <div class="sp-btns"><button class="btn" id="set-export" type="button">Export</button><button class="btn" id="set-import" type="button">Import</button><button class="btn" id="set-reset" type="button">Reset all</button></div>
             <input type="file" id="set-file" accept="application/json" style="display:none">
         </div>
@@ -1007,7 +1019,7 @@
             var KEY = 'nimbus-prefs';
             var CLASSES = { simple: 'pref-simple', hideEmpty: 'pref-hide-empty', hideFav: 'pref-hide-fav',
                             hideContinue: 'pref-hide-continue', hidePop: 'pref-hide-pop', hideChat: 'pref-hide-chat',
-                            compact: 'pref-compact', reduce: 'pref-reduce' };
+                            compact: 'pref-compact', hideRuffle: 'pref-hide-ruffle', reduce: 'pref-reduce' };
             var state = {};
             try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
             var toggle = document.getElementById('pref-toggle');
@@ -1019,11 +1031,18 @@
                 toggle.classList.toggle('open', open);
             });
 
+            var gToggle = document.getElementById('games-toggle'), gList = document.getElementById('games-list');
+            gToggle.addEventListener('click', function () {
+                var open = gList.style.display !== 'flex';
+                gList.style.display = open ? 'flex' : 'none';
+                gToggle.classList.toggle('open', open);
+            });
+
             function apply() {
                 Object.keys(CLASSES).forEach(function (k) { document.body.classList.toggle(CLASSES[k], !!state[k]); });
                 window.NIMBUS_SIMPLE = !!(state.simple || state.reduce);
             }
-            Array.prototype.forEach.call(list.querySelectorAll('input[data-pref]'), function (cb) {
+            Array.prototype.forEach.call(document.querySelectorAll('#settings-panel input[data-pref]'), function (cb) {
                 cb.checked = !!state[cb.dataset.pref];
                 cb.addEventListener('change', function () {
                     state[cb.dataset.pref] = cb.checked;
@@ -1106,7 +1125,7 @@
 
             // ----- random game -----
             document.getElementById('random-game').addEventListener('click', function () {
-                var keys = Object.keys(window.nimbusOrigs || {});
+                var keys = Object.keys(window.nimbusOrigs || {}).filter(function (k) { return !window.nimbusHidden(k); });
                 if (!keys.length) return;
                 window.nimbusOrigs[keys[Math.floor(Math.random() * keys.length)]].click();
             });
@@ -1158,7 +1177,7 @@
                 var q = ss.value.trim().toLowerCase();
                 var rows = panel.querySelectorAll('.sp-row, .pref-row, .sp-slider, .sp-btns');
                 Array.prototype.forEach.call(rows, function (r) { r.style.display = (!q || r.textContent.toLowerCase().indexOf(q) !== -1 || r.classList.contains('sp-btns') && 'export import reset'.indexOf(q) !== -1) ? '' : 'none'; });
-                if (q) document.getElementById('pref-list').style.display = 'flex';
+                if (q) document.getElementById('pref-list').style.display = document.getElementById('games-list').style.display = 'flex';
             });
 
             // ----- export / import / reset -----
@@ -1219,7 +1238,7 @@
             }
             function gamesList() {
                 var o = window.nimbusOrigs || {};
-                return Object.keys(o).map(function (k) { return { label: o[k].value, tag: 'game', run: function () { o[k].click(); } }; });
+                return Object.keys(o).filter(function (k) { return !window.nimbusHidden(k); }).map(function (k) { return { label: o[k].value, tag: 'game', run: function () { o[k].click(); } }; });
             }
             function norm(t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ''); }
             function render() {
@@ -1310,6 +1329,26 @@
                 if (frame && e.source === frame.contentWindow && e.data && e.data.type === 'browser-close') closeBrowser();
             });
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.style.display === 'block') closeBrowser(); });
+        })();
+    </script>
+    <script>
+        /* ---------- hide Ruffle / Flash games ---------- */
+        (function () {
+            var LIST = ["10bullets","10morebullets","1on1soccer","1v1tennis","3pandas","3pandasbrazil","3pandasfantasy","3pandasjapan","3pandasnight","3slices2","40xescape","60secondsburgerrun","60secondssantarun","8ballpool","99balls","abandoned3","absolutemadness","acegangstertaxi","achievementunlocked","achievmentunlocked","achievmentunlocked2","achievmentunlocked3","achillies","achillies2","ageofwar","ageofwar2","akoopasrevenge","akoopasrevenge2","alienhominid","alientransporter","ambulencearush","amigopancho","amigopancho2","amigopancho3","amigopancho4","amigopancho5","amigopancho6","amigopancho7","amorphous","angrybirdsspace","appleshooter","appleworm","armormayhem2","asmallworldcup","astrosdreamland","avalanche","awesomepirates","awesomeplanes","awesometanks","awesometanks2","axisfootballleague","backyardbaseball","badicecream","badicecream2","badicecream3","badpiggies","ballsandbricksgood","bananasimulator","banditgunslingers","basketbros","basketrandom","bballlegend","bearbarians","bejeweledtwistflash","bigicetowertinysquare","bigneontowertinysquare","bigshotboxing2","bigtimebutterbaron","bindingofisaccsheeptime","blackjack","blackjackbattle","blackknight","blacksmithlab","bleachvsnaruto","blobsstory2","blockthepig","bloons","bloons2","bloonspp1","bloonspp2","bloonspp3","bloonspp4","bloonspp5","bloonstd1","bloonstd2","bloonstd3","bloonstd4","bloonstd5","bloxorz","bobtherobber","bobtherobber2","boxhead2playrooms","boxheadnightmare","boxinglive2","boxingrandom","btd1","btd5","btts2","bubbleshooter","bubbleshooterpirate","bubbletanks","bubbletanks2","bubbletanks3","bubbletanksarenas","bubbletankstd","bunnyland","burritobison","burritobisonrevenge","cactusmccoy","cactusmccoy1","cactusmccoy2","cactusmccoy21","cactusmccoy22","careatscar2deluxe","castaway","castlewarsmodern","cellardoor","chaosfaction2","checkers","chess","chibiknight","choppyorc","chuzzle","civiballs","civiballs2","clashnslash","clearvision","clearvision2","clearvision3","clearvision4","clearvision5","clmadnessambulation","clubbytheseal","codenamegordon","coverorange","coverorange2","coverorangejourneygangsters","coverorangejourneyknights","coverorangejourneypirates","coverorangejourneyspace","coverorangeplayerspack","coverorangeplayerspack2","coverorangeplayerspack3","coverorangeplayerspack31","crazypenguincatapult","creeperworld2","crunchball3000","curveball","curveball1","dadgame","dadnme","dbzdevolution","deadfrontieroutbreak","deadfrontieroutbreak2","deadzed","deadzed2","decision","decision2","decision3","decisionmedieval","deepersleep","deepsleep","defendyourcastle","defendyournuts","defendyournuts2","diamondhollow","diamondhollow2","digtochina","dinorun","dinorunenterplanetd","dinorunmarathonofdoom","dontescape","dontescape2","dontescape3","doom2d","doom3pack","douchebaglife","douchebagworkout","douchebagworkout2","driftboss","ducklfe5","ducklife","ducklife2","ducklife3","ducklife4","dumbwaystodie","dumpling","dunebuggy","dunkshot","earntodie","earntodie2","earthtaken","earthtaken2","earthtaken3","effinghail","effingmachines","effingworms","effingzombies","electricman2","endlesswar4","endlesswar5wow","endlesswar7","epicbattlefantasy5","exitpath","factoryballs","factoryballs2","factoryballs3","factoryballs4","fairytalevsonepiece","fancypantsadventure","fancypantsadventure2","fancypantsadventure3","fancysnowboarding","fattygenius","feedus","feedus2","feedus3","feedus4","feedus5","ffaf","ffsonic1","ffsonic2","ffsonic3","ffsonic4","ffsonic5","ffsonic61","ffsonic62","finalninja","fireblob","fireboyandwatergirl","flappybird","flashsonic","floodrunner","floodrunner2","floodrunner3","floodrunner4","focus","footballlegends","fpa4p1","fpa4p2","freerider","freerider2","freerider3","gachaverse","gangstabean","gangstabean2","gangsterbros","geometrydashscratch","gettothetopalthoughthereisnotop","goalsouthafrica","goldminer","granny22","gunblood","gunmayhem","gunmayhem2","gunmayhem2goof","gunmayhemredux","handsofwar","handsofwar1","handsofwar2","handulum","hanger","hanger2","happywheels","hauntthehouse","hipsterkickball","hobo","hobo2","hobo3","hobo4","hobo5","hobo6","hobo7","homesheephome","hotdogbush","hungrypumpkin","icantbelievegoogleflaggedmeforthenameofthefilelol","idleminertycoon","impossiblequiz","impossiblequiz1","impossiblequiz2","innkeeper","interactivebuddy","intospace","intospace2","intospace3","intrusion","iqball","jacksmithencryptedorsmthn","jellydadhero","johnnyupgrade","kittencannon","knightmaretower","koopasrevenge","lasthorizon","laststand","laststand2","learntofly","learntofly2","learntofly2hacked","learntofly3","learntofly3debug","learntoflyidle","learntoflyidlehack","linerider","lonewolf","losangelesshark","madnessaccelerant","madnesscombatdefense","madnesscombatnexus","madnessgemini","madnesshydraulic","madnessinteractive","madnesspremediation","madnessretaliation","madnesss2010","madnessstand","mariocombat","mastermindworldconquerer","matrixrampage","meatboyflash","medievalshark","megaminer","miamishark","microlife","mightyknight","mightyknight2","mindscape","minecaves","minecrafttowerdefense","minhero","minitooth","miraginewar","monstertruckcurfew","motherload","motox3m3","multitask","mutilateadoll","myfriendpedro","myfriendpedroarena","n","naturalselection","nblox","neonrider","newgroundsrumble","newsuperbowserworld","newyorkshark","nickelodeonsuperbrawl2","nikehub","ninjabrawl","nitromemustdie","obeythegame","onepiecefighting","orangeroulette","pandameic2","papabakeria","papadonut","papalouienighthunt2","papalouiewhenburgersattack","papalouiewhenpizzasattack","papalouiewhensundaesattack","papapizzagood","papapizzamamamia","papasburgeriiiaaaaa","papascheeseria","papascupcakeria","papasfreezeria","papashotdoggeria","papaspancakeria","papaspastaria","papasscooperia","papassushiria","papastacomia","papaswingeria","peacekeeper","peggle","penaltykicks","penguinpass","picosschool","picovsbeardx","pixelquestlostidols","pixelspeedrun","pizzapapa","pizzatower","plantsvszombies","plazmaburst","pokemontowerdefense","portaldefendersfastbreak","portaldefenderstd","portalflash","potatomanseeksthetroof","prebronzeage","precivilationbronzeage","prehistoricshark","primary","punchthedrump","punchthetrump","pushyourluck","pvz","qwop","raftwars","raftwars2","ragdollachivement","ragdollarchers","ray1","ray2","raze","raze2","raze3","reachthecore","rebuild","rebuild2","redball","redball2","redball3","redball4vol2","redball4vol3","redtierunner","reignofcentipede","renegades","resortempire","returnman","returnman2","returntoriddleschool","ricochetkills2","riddlemiddleschool","riddleschool","riddleschool2","riddleschool3","riddleschool445544444444444","riddletransfer","riddletransfer2","riddleuneversityfix","roadoffury","roadofthedead","roadofthedead2","rocketjump","roguesoul","roguesoul2","rolypolymonster","roomclicker","rotate","ruffle","run","run2","sandsofthecoliseum","santarun","saszombieassault2","scamptonthegreatfightrecreate","scarymazegame","scoobydoocreepyrun","scoobydoozombiehunter","scubabear","sentryfortress","servingupmadness","sfk","sfk2","sfklaststand","sfkleague","shc1","shc2","shc3","shift","shift2","shift3","shoppingcarthero","shwultimatem","sierra7","skywire","skywire2","slimelabratory","smbc","smbcrossover","snailbob","snailbob2","snailbob3","snailbob4space","snailbob5lovestory","snowdrift","solitaire","sonny2","spaceiskey","spaceiskey2","spaceiskeyxmas","specialmission","spewer","spongebobpowerkartgrandprix","sportsheadsicehockey","sprinter","steakandjake","stealthassassin","stickmanstealingdiamond","stickminairship","stickminbreakingbank","stickminescapingprison","stickminfleecomplex","stickrpgcomplete","stickwar","stickwar2","stormthehouse","stormthehouse2","stormthehouse3","strikeforceheroes","strikeforceheroes2","strikeforceheroes3","sugarsugar","superchibiknight","superfighters","superhouseofdeadninjas","supermario63","supersantakicker2","supersmashflash","supersmashflash08","supersmashflash2","supersmashflash2butdifversion","sushicat","sushicat2","swordsandsandals","swordsandsandals2","swordsandsouls","sydneyshark","tag","takeover","tanktrouble","tastyplanet","tboidemo","tboilambeternal","templeofboom","territorywar","territorywar2","territorywar3","thanksforremindingmeihadtofixthis","theclassroom","theclassroom2","theclassroom3","thedeepestsleep","theenchantedcave2","theimpossiblegame","thelaststand","thelaststandunioncity","thelaststandunioncity1","thesodorrace","thesunforthevampire","thisistheonlylevel2","thisistheonlyleveltoo","throwapotato","tosstheturtle","triachnid","trollfacequest1","trollfacequest10","trollfacequest11","trollfacequest12","trollfacequest13","trollfacequest2","trollfacequest3","trollfacequest4","trollfacequest5","trollfacequest6","trollfacequest7","trollfacequest8","trollfacequest9","tupertariotros","twinshot","twinshot1","ultimateassassian2","ultimateassassian3","umstickmangameidkiforgor","unfairmarioworkquestionmark","upgradecomplete","upgradecomplete2","vex","vex2","visitor","vvvvvv","vvvvvv1","warfare1917","warfare1944","weltling","whackthetheif","whackyourboss","whackyourcomputer","wheely","wheely2","wheely3","wheely4","wheely5","wheely6","wheely7","wheely8","windowsdoors","worldshardestgame","worldshardestgame2","worldshardestgame3","worldshardestgame4","wpnfire","yellow","youarelucky","zoinkz","zombieexploder","zombopaclypse2","zombotron","zombotron2","zrist","zuma"];
+            var set = Object.create(null);
+            LIST.forEach(function (n) { set[n] = 1; });
+            function isRuffle(name) { return !!set[name.replace(/^cl/i, '').replace(/\.html$/i, '').toLowerCase().replace(/[^a-z0-9]/g, '')]; }
+            window.nimbusHidden = function (k) { return document.body.classList.contains('pref-hide-ruffle') && isRuffle(k); };
+            var main = document.querySelector('.main-content');
+            function mark() {
+                main.querySelectorAll('input[type="button"]').forEach(function (b) {
+                    if (!isRuffle(b.value)) return;
+                    b.classList.add('is-ruffle');
+                    if (b.parentNode.classList.contains('game-row')) b.parentNode.classList.add('is-ruffle');
+                });
+            }
+            new MutationObserver(mark).observe(main, { childList: true, subtree: true });
+            mark();
         })();
     </script>
 </body>
