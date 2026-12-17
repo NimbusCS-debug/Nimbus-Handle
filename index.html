@@ -1347,7 +1347,7 @@
             var main = document.querySelector('.main-content');
             function mark() {
                 main.querySelectorAll('input[type="button"]').forEach(function (b) {
-                    if (!isRuffle(b.value)) return;
+                    if (!isRuffle(b.dataset.orig || b.value)) return;   // orig still has its 'cl' prefix, so only one gets stripped
                     b.classList.add('is-ruffle');
                     if (b.parentNode.classList.contains('game-row')) b.parentNode.classList.add('is-ruffle');
                 });
