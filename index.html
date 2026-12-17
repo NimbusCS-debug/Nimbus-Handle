@@ -206,7 +206,16 @@
             .main-content { margin-left: 52px; padding-left: 12px; padding-right: 12px; }
             .letter-section { padding: 14px; }
         }
-            body.pref-hide-ruffle .is-ruffle { display: none !important; }
+            body.pref-hide-ruffle .is-ruffle, .main-content .is-removed { display: none !important; }
+        body.pref-remove-mode .fav-star svg { display: none; }
+        body.pref-remove-mode .fav-star::after { content: '\00d7'; font-size: 22px; line-height: 1; }
+        #hidden-box { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,.65); align-items: center; justify-content: center; }
+        #hidden-box.open { display: flex; }
+        .hb-card { width: min(440px, 92vw); max-height: 75vh; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 12px; background: #221b23; color: #fff; border: 1px solid #555; }
+        .hb-head, .hb-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .hb-list { overflow-y: auto; }
+        .hb-row { padding: 6px 0; border-bottom: 1px solid #444; }
+        #hidden-box button { cursor: pointer; padding: 5px 12px; border-radius: 6px; border: 1px solid #666; background: transparent; color: inherit; }
     </style>
 </head>
 <body>
@@ -262,6 +271,8 @@
             <button id="games-toggle" class="sp-toggle" type="button">Games <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div id="games-list">
                 <label class="pref-row"><input type="checkbox" data-pref="hideRuffle"><span class="cb"></span><span>Hide Ruffle games (Ruffle may not work on lower end devices)</span></label>
+                <label class="pref-row"><input type="checkbox" data-pref="removeMode"><span class="cb"></span><span>Remove games from view</span></label>
+                <button id="view-hidden" class="sp-toggle" type="button">View hidden games</button>
             </div>
         </div>
         <div class="sp-more">
@@ -1024,7 +1035,7 @@
             var KEY = 'nimbus-prefs';
             var CLASSES = { simple: 'pref-simple', hideEmpty: 'pref-hide-empty', hideFav: 'pref-hide-fav',
                             hideContinue: 'pref-hide-continue', hidePop: 'pref-hide-pop', hideChat: 'pref-hide-chat',
-                            compact: 'pref-compact', hideRuffle: 'pref-hide-ruffle', reduce: 'pref-reduce' };
+                            compact: 'pref-compact', hideRuffle: 'pref-hide-ruffle', removeMode: 'pref-remove-mode', reduce: 'pref-reduce' };
             var state = {};
             try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
             var toggle = document.getElementById('pref-toggle');
@@ -1343,15 +1354,66 @@
             var set = Object.create(null);
             LIST.forEach(function (n) { set[n] = 1; });
             function isRuffle(name) { return !!set[name.replace(/^cl/i, '').replace(/\.html$/i, '').toLowerCase().replace(/[^a-z0-9]/g, '')]; }
-            window.nimbusHidden = function (k) { return document.body.classList.contains('pref-hide-ruffle') && isRuffle(k); };
+            var STORE = 'nimbusHiddenGames', hidden = [];
+            try { hidden = JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) {}
+            function save() { try { localStorage.setItem(STORE, JSON.stringify(hidden)); } catch (e) {} mark(); }
+            window.nimbusHidden = function (k) {
+                return hidden.indexOf(k) !== -1 || (document.body.classList.contains('pref-hide-ruffle') && isRuffle(k));
+            };
             var main = document.querySelector('.main-content');
             function mark() {
                 main.querySelectorAll('input[type="button"]').forEach(function (b) {
-                    if (!isRuffle(b.dataset.orig || b.value)) return;   // orig still has its 'cl' prefix, so only one gets stripped
-                    b.classList.add('is-ruffle');
-                    if (b.parentNode.classList.contains('game-row')) b.parentNode.classList.add('is-ruffle');
+                    var key = b.dataset.orig || b.value;   // orig still has its 'cl' prefix
+                    var row = b.parentNode.classList.contains('game-row') ? b.parentNode : null;
+                    [b, row].forEach(function (el) {
+                        if (!el) return;
+                        el.classList.toggle('is-ruffle', isRuffle(key));
+                        el.classList.toggle('is-removed', hidden.indexOf(key) !== -1);
+                    });
                 });
             }
+
+            // In remove mode the star is an x. Catch the click before the favorite handler does.
+            document.addEventListener('click', function (e) {
+                var star = e.target.closest && e.target.closest('.fav-star');
+                if (!star || !document.body.classList.contains('pref-remove-mode')) return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (hidden.indexOf(star.dataset.key) === -1) hidden.push(star.dataset.key);
+                save();
+            }, true);
+
+            var box = document.createElement('div');
+            box.id = 'hidden-box';
+            box.innerHTML = '<div class="hb-card"><div class="hb-head"><strong>Hidden games</strong>' +
+                '<button type="button" class="hb-close">Close</button></div><div class="hb-list"></div></div>';
+            document.body.appendChild(box);
+            var list = box.querySelector('.hb-list');
+            function render() {
+                list.textContent = hidden.length ? '' : 'No hidden games.';
+                hidden.forEach(function (key) {
+                    var row = document.createElement('div'), name = document.createElement('span'), add = document.createElement('button');
+                    row.className = 'hb-row';
+                    name.textContent = key.replace(/^cl/i, '').replace(/\.html$/i, '');
+                    add.type = 'button';
+                    add.textContent = 'Add back';
+                    add.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        hidden.splice(hidden.indexOf(key), 1);
+                        save();
+                        render();
+                    });
+                    row.appendChild(name);
+                    row.appendChild(add);
+                    list.appendChild(row);
+                });
+            }
+            document.getElementById('view-hidden').addEventListener('click', function () { render(); box.classList.add('open'); });
+            box.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (e.target === box || e.target.classList.contains('hb-close')) box.classList.remove('open');
+            });
+
             new MutationObserver(mark).observe(main, { childList: true, subtree: true });
             mark();
         })();
