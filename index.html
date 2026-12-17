@@ -441,22 +441,31 @@
 
             var serverError = '';
             function status(t) { if (statusEl) { statusEl.textContent = t; statusEl.style.display = t ? '' : 'none'; } }
+            // Games that can't open (missing file or unreadable)
+            var BROKEN = ["cllime", "clpeach", "clsnowwhite", "classroommaxxing", "clrabbithole106", "EB.Client.V1.0.0R2.WASM", "cl?"];
+            // Listed under a name that doesn't match the file
+            var RENAMED = {"clEaglercraft-Beta-1.3-Offline": "clEaglercraft-Beta-1.3-Offline.html", "clPok\ufffdmon Emerald Rush Edition (20)": "clPok\u00e9mon Emerald Rush Edition (20).html", "clPok\ufffdmon Trade&_Stache (V11)": "clPok\u00e9mon Trade&_Stache (V11).html", "clPok\ufffdmon TWO (v11)": "clPok\u00e9mon TWO (v11).html", "clPok\ufffdmonstunningsteel": "clPok\u00e9monstunningsteel.html", "clPou": "clpou.html", "clRedBall4": "clredball4.html", "cl\ufffdoo": "cl\u00d6oo.html", "clfamidashESides1.2.8": "clfamidashESides1.2.8.html", "clheartandsoul1.2.1": "clheartandsoul1.2.1.html", "clpokemonperfectemerald5.5": "clpokemonperfectemerald5.5.html", "clsmashremix2.0.1": "clsmashremix2.0.1.html", "clsonicmegamix5.0aLEAKED": "clsonicmegamix5.0aLEAKED.html"};
+            function patchList(code) {
+                var fix = 'files = files.filter(function (n) { return ' + JSON.stringify(BROKEN) + '.indexOf(n) === -1; })' +
+                    '.map(function (n) { var r = ' + JSON.stringify(RENAMED) + '; return Object.prototype.hasOwnProperty.call(r, n) ? r[n] : n; });';
+                return code.replace(/generateAllSections\(\);\s*$/, function (call) { return fix + '\n' + call; });
+            }
             function runCode(code) {
+                code = patchList(code);
                 var s = document.createElement('script');
                 s.textContent = code;
                 document.body.appendChild(s);
                 status('');
             }
             function viaCdn() {
-                var s = document.createElement('script');
-                s.src = CDN + (CDN.indexOf('?') < 0 ? '?t=' + Date.now() : '');
-                s.onload = function () { status(''); };
-                s.onerror = function () {
-                    status("Couldn't load the games list. " +
-                        (serverError ? 'Server said: ' + serverError + ' ' : '') +
-                        'Direct download was blocked too. Press Reload games to retry.');
-                };
-                document.body.appendChild(s);
+                origFetch(CDN + '?t=' + Date.now())
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                    .then(function (code) { if (!container.children.length) runCode(code); })
+                    .catch(function () {
+                        status("Couldn't load the games list. " +
+                            (serverError ? 'Server said: ' + serverError + ' ' : '') +
+                            'Direct download was blocked too. Press Reload games to retry.');
+                    });
             }
             window.loadGames = function (force) {
                 if (container.children.length) return;
