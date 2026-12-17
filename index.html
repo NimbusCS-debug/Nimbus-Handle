@@ -551,6 +551,8 @@
                 var row = document.createElement('div');
                 row.className = 'game-row';
                 b.parentNode.insertBefore(row, b);
+                row.style.display = b.style.display;  // if search already hid this game, hide the whole row
+                b.style.display = '';
                 row.appendChild(b);
                 row.appendChild(makeStar(b.dataset.orig));
             }
@@ -680,10 +682,12 @@
                        b.value.toLowerCase().indexOf(raw) !== -1;
             }
 
+            var lastQuery = '';
             function filter() {
                 var raw = input.value.trim().toLowerCase();
                 var q = norm(raw);
-                if (q) restoreAll();                 // searching needs every game back in the page
+                if (q || lastQuery) restoreAll();    // searching and clearing a search need every game back in the page
+                lastQuery = q;
                 var sections = container.querySelectorAll('.letter-section');
                 var total = 0;
                 for (var i = 0; i < sections.length; i++) {
@@ -692,6 +696,7 @@
                     for (var j = 0; j < btns.length; j++) {
                         var b = btns[j];
                         var m = matches(b, q, raw);
+                        b.style.display = '';                 // never leave a name hidden inside its row
                         (b.closest('.game-row') || b).style.display = m ? '' : 'none';
                         if (m) shown++;
                     }
